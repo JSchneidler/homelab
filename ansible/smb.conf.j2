@@ -1,0 +1,14 @@
+[global]
+   workgroup = WORKGROUP
+   server string = homelab
+   security = user
+   map to guest = never
+
+{% for share in samba_shares %}
+[{{ share.name }}]
+   path = {{ share.path }}
+   browseable = yes
+   read only = {{ 'yes' if share.read_only else 'no' }}
+   valid users = {{ homelab_user }}
+
+{% endfor %}

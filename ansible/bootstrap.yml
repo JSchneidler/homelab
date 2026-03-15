@@ -1,0 +1,196 @@
+---
+# Full host bootstrap. Safe to re-run (idempotent).
+# Usage: ansible-playbook bootstrap.yml
+- name: Bootstrap homelab host
+  hosts: homelab
+  vars_files: [vars.yml]
+
+  tasks:
+    # -------------------------------------------------------------------------
+    # Base packages
+    # -------------------------------------------------------------------------
+    - name: Install base packages
+      ansible.builtin.apt:
+        name:
+          - lm-sensors
+          - avahi-daemon
+          - samba
+          - ntfs-3g
+        state: present
+        update_cache: true
+
+    # -------------------------------------------------------------------------
+    # SSH hardening
+    # -------------------------------------------------------------------------
+    - name: Disable SSH password authentication
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "^#?PasswordAuthentication"
+        line: "PasswordAuthentication no"
+      notify: Restart sshd
+
+    - name: Disable SSH root login
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "^#?PermitRootLogin"
+        line: "PermitRootLogin no"
+      notify: Restart sshd
+
+    # -------------------------------------------------------------------------
+    # DNS stub listener (required for AdGuard to bind port 53)
+    # -------------------------------------------------------------------------
+    - name: Disable systemd-resolved DNS stub listener
+      ansible.builtin.lineinfile:
+        path: /etc/systemd/resolved.conf
+        regexp: "^#?DNSStubListener"
+        line: "DNSStubListener=no"
+      notify: Restart systemd-resolved
+
+    # -------------------------------------------------------------------------
+    # External drive
+    # -------------------------------------------------------------------------
+    - name: Create seagate mount point
+      ansible.builtin.file:
+        path: "{{ seagate_mount }}"
+        state: directory
+        owner: "{{ homelab_user }}"
+        group: "{{ homelab_user }}"
+        mode: "0750"
+
+    - name: Mount seagate drive via fstab
+      ansible.posix.mount:
+        path: "{{ seagate_mount }}"
+        src: "UUID={{ seagate_uuid }}"
+        fstype: ntfs-3g
+        opts: "uid=1000,gid=1000,dmask=027,fmask=137,nofail"
+        state: mounted
+
+    # -------------------------------------------------------------------------
+    # Bluetooth blacklist (prefer USB adapter over onboard)
+    # -------------------------------------------------------------------------
+    - name: Blacklist btintel module
+      ansible.builtin.copy:
+        dest: /etc/modprobe.d/blacklist-btintel.conf
+        content: "blacklist btintel\n"
+        mode: "0644"
+      notify: Update initramfs
+
+    # -------------------------------------------------------------------------
+    # nct6687 kernel module (fan/temp sensors)
+    # -------------------------------------------------------------------------
+    - name: Load nct6687 module at boot
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/nct6687.conf
+        content: "nct6687\n"
+        mode: "0644"
+
+    # -------------------------------------------------------------------------
+    # Avahi (LAN hostname resolution)
+    # -------------------------------------------------------------------------
+    - name: Enable and start avahi-daemon
+      ansible.builtin.systemd:
+        name: avahi-daemon
+        enabled: true
+        state: started
+
+    # -------------------------------------------------------------------------
+    # Samba
+    # -------------------------------------------------------------------------
+    - name: Write smb.conf
+      ansible.builtin.template:
+        src: smb.conf.j2
+        dest: /etc/samba/smb.conf
+        mode: "0644"
+      notify: Restart smbd
+
+    # -------------------------------------------------------------------------
+    # macvlan host bridge (Bifrost Hue emulator needs LAN presence)
+    # -------------------------------------------------------------------------
+    - name: Install macvlan-host systemd service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/macvlan-host.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=macvlan host bridge for Docker (Bifrost)
+          After=network.target
+
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          ExecStart=/bin/bash -c '\
+            ip link add macvlan-host link {{ lan_interface }} type macvlan mode bridge && \
+            ip addr add {{ macvlan_host_ip }}/32 dev macvlan-host && \
+            ip link set macvlan-host up && \
+            ip route add {{ macvlan_subnet }} dev macvlan-host'
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Reload systemd
+
+    - name: Enable and start macvlan-host
+      ansible.builtin.systemd:
+        name: macvlan-host
+        enabled: true
+        state: started
+
+    # -------------------------------------------------------------------------
+    # Promiscuous mode for SharkTap interface
+    # -------------------------------------------------------------------------
+    - name: Install promisc systemd service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/promisc-{{ tap_interface }}.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Set {{ tap_interface }} promiscuous mode (SharkTap)
+          After=network.target
+
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          ExecStart=/sbin/ip link set {{ tap_interface }} up
+          ExecStart=/sbin/ip link set {{ tap_interface }} promisc on
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Reload systemd
+
+    - name: Enable and start promisc service
+      ansible.builtin.systemd:
+        name: "promisc-{{ tap_interface }}"
+        enabled: true
+        state: started
+
+    # -------------------------------------------------------------------------
+    # Docker
+    # -------------------------------------------------------------------------
+    - name: Create Docker external networks
+      community.docker.docker_network:
+        name: "{{ item }}"
+        state: present
+      loop: "{{ docker_networks }}"
+
+  handlers:
+    - name: Restart sshd
+      ansible.builtin.systemd:
+        name: ssh
+        state: restarted
+
+    - name: Restart systemd-resolved
+      ansible.builtin.systemd:
+        name: systemd-resolved
+        state: restarted
+
+    - name: Update initramfs
+      ansible.builtin.command: update-initramfs -u
+      changed_when: true
+
+    - name: Restart smbd
+      ansible.builtin.systemd:
+        name: smbd
+        state: restarted
+
+    - name: Reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true

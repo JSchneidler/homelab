@@ -1,0 +1,27 @@
+---
+homelab_user: jordan
+
+# Networking
+lan_interface: enp5s0
+tap_interface: enp3s0         # SharkTap / promiscuous capture interface
+macvlan_host_ip: 192.168.1.241
+macvlan_container_ip: 192.168.1.240
+macvlan_subnet: 192.168.1.240/28
+
+# Storage
+seagate_uuid: D20AB93E0AB92101
+seagate_mount: /mnt/seagate-8tb
+
+# Samba shares
+samba_shares:
+  - name: Media
+    path: /mnt/seagate-8tb/Media
+    read_only: yes
+  - name: homelab
+    path: /home/jordan/homelab
+    read_only: no
+
+# Docker networks that must exist before stacks start
+docker_networks:
+  - proxy
+  - metrics
