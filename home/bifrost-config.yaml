@@ -1,0 +1,34 @@
+bifrost:
+  # Override the default path to the one used in the docker image
+  cert_file: "certs/cert.pem"
+
+bridge:
+  name: Bifrost
+  mac: ab:cd:ef:12:34:56
+  ipaddress: 192.168.1.240
+  netmask: 255.255.255.0
+  gateway: 192.168.1.1
+  timezone: America/Denver
+
+z2m:
+  server:
+    url: ws://192.168.1.241:8888
+
+rooms:
+  "Bedroom Lights":
+    name: "Bedroom Lights"
+    icon: bedroom
+  "Dining Room Lights":
+    name: "Dining Room Lights"
+    icon: dining
+  
+  # These are individual devices, not Z2M groups
+  "Living Room Floor Lamp":
+    name: "Living Room Floor Lamp"
+    icon: living_room
+  "Front Door Overhead":
+    name: "Front Door Light"
+    icon: front_door
+  "Garage Lights":
+    name: "Garage Lights"
+    icon: garage

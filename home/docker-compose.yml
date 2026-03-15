@@ -1,0 +1,70 @@
+services:
+  home-assistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: home-assistant
+    restart: unless-stopped
+    network_mode: host
+    # networks:
+    #   - proxy
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - home_assistant_data:/config
+      # - /run/dbus:/run/dbus:ro
+    privileged: true
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.http.routers.home-assistant.rule=Host(`home.joracle`)"
+    #   - "traefik.http.services.home-assistant.loadbalancer.server.port=8123"
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    restart: unless-stopped
+    ports:
+      - 1883:1883
+    volumes:
+      - mosquitto_data:/mosquitto
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  zigbee2mqtt:
+    image: koenkk/zigbee2mqtt:latest
+    container_name: zigbee2mqtt
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - zigbee2mqtt_data:/app/data
+      - /run/udev:/run/udev:ro
+    ports:
+      - 8888:8888
+    devices:
+      - /dev/ttyUSB0:/dev/ttyUSB0
+    depends_on:
+      - mosquitto
+
+  bifrost:
+    image: ghcr.io/chrivers/bifrost:latest
+    container_name: bifrost
+    restart: unless-stopped
+    networks:
+      macvlan_net:
+        ipv4_address: 192.168.1.240
+    volumes:
+      - bifrost_certs:/app/certs
+      - ./bifrost-config.yaml:/app/config.yaml
+
+volumes:
+  home_assistant_data:
+  mosquitto_data:
+  zigbee2mqtt_data:
+  bifrost_certs:
+
+networks:
+  macvlan_net:
+    driver: macvlan
+    driver_opts:
+      parent: enp5s0
+    ipam:
+      config:
+        - subnet: 192.168.1.0/24
+          gateway: 192.168.1.1
+          ip_range: 192.168.1.240/28  # carve out a small range for containers

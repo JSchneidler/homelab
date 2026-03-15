@@ -1,0 +1,61 @@
+name: network
+
+services:
+  adguardhome:
+    image: adguard/adguardhome
+    container_name: adguardhome
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      - adguard_data:/opt/adguardhome
+    ports:
+      - "53:53/tcp"   # DNS — must stay published, Traefik can't proxy UDP/TCP DNS
+      - "53:53/udp"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.adguard.rule=Host(`adguard.joracle`)"
+      - "traefik.http.services.adguard.loadbalancer.server.port=80"
+
+  adguard-exporter:
+    image: ghcr.io/henrywhitaker3/adguard-exporter:latest
+    container_name: adguard-exporter
+    restart: unless-stopped
+    networks:
+      - proxy
+      - metrics
+    environment:
+      - ADGUARD_SERVERS=http://adguardhome
+      - ADGUARD_USERNAMES=${ADGUARD_USERNAMES}
+      - ADGUARD_PASSWORDS=${ADGUARD_PASSWORDS}
+    env_file:
+      - path: .env
+        required: true
+    
+  unifi-poller:
+    image: ghcr.io/unpoller/unpoller:latest
+    container_name: unpoller
+    restart: unless-stopped
+    networks:
+      - metrics
+    environment:
+      - UP_UNIFI_DEFAULT_URL=https://192.168.1.1
+      - UP_UNIFI_DEFAULT_USER=${UNIFI_USER}
+      - UP_UNIFI_DEFAULT_PASS=${UNIFI_PASS}
+      - UP_UNIFI_DEFAULT_SAVE_DPI=true
+      - UP_UNIFI_DEFAULT_VERIFY_SSL=false
+      - UP_PROMETHEUS_DISABLE=false
+      - UP_INFLUXDB_DISABLE=true
+      - UP_POLLER_DEBUG=${UNPOLLER_DEBUG}
+    env_file:
+      - path: .env
+        required: true
+
+volumes:
+  adguard_data:
+
+networks:
+  proxy:
+    external: true
+  metrics:
+    external: true

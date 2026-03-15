@@ -1,0 +1,37 @@
+api:
+  dashboard: true
+  insecure: true
+
+entryPoints:
+  web:
+    address: ":80"
+  #websecure:
+  #  address: ":443"
+  metrics:
+    address: ":8082"
+
+#certificatesResolvers:
+#  letsencrypt:
+#    acme:
+#      email: jordan.schneidler@gmail.com
+#      storage: /certs/acme.json
+#      dnsChallenge:
+#        provider: route53
+#        resolvers:
+#          - "8.8.8.8:53"
+#          - "1.1.1.1:53"
+
+metrics:
+  prometheus:
+    entryPoint: metrics
+    addEntryPointsLabels: true
+    addServicesLabels: true
+    addRoutersLabels: true
+
+providers:
+  docker:
+    exposedByDefault: false
+    network: proxy
+
+log:
+  level: INFO

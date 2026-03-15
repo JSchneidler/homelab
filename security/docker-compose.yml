@@ -1,0 +1,33 @@
+name: security
+
+services:
+  zeek:
+    image: zeek/zeek:latest
+    container_name: zeek
+    restart: unless-stopped
+    network_mode: host
+    working_dir: /zeek
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    volumes:
+      - zeek_logs:/zeek
+      - ./local.zeek:/usr/local/zeek/share/zeek/site/local.zeek:ro
+    command: zeek -i enp3s0 -C local
+
+  promtail:
+    image: grafana/promtail:latest
+    container_name: promtail
+    restart: unless-stopped
+    networks:
+      - metrics
+    volumes:
+      - zeek_logs:/zeek/logs:ro
+      - ./promtail.yml:/etc/promtail/config.yml:ro
+
+volumes:
+  zeek_logs:
+
+networks:
+  metrics:
+    external: true
