@@ -29,6 +29,7 @@
     - name: Enable i386 architecture
       ansible.builtin.command: dpkg --add-architecture i386
       when: "'i386' not in dpkg_foreign_archs.stdout"
+      changed_when: "'i386' not in dpkg_foreign_archs.stdout"
 
     - name: Update apt cache after adding i386
       ansible.builtin.apt:
@@ -73,17 +74,13 @@
           - pipewire-alsa
         state: present
 
-    - name: Enable Pipewire user services
-      ansible.builtin.systemd:
-        name: "{{ item }}"
-        enabled: true
-        scope: user
-      become: true
-      become_user: "{{ homelab_user }}"
+    - name: Enable Pipewire user services globally
+      ansible.builtin.command: systemctl --global enable {{ item }}
       loop:
         - pipewire
         - pipewire-pulse
         - wireplumber
+      changed_when: false
 
     # -------------------------------------------------------------------------
     # Gaming packages
