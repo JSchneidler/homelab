@@ -1,0 +1,40 @@
+---
+# Disable onboard Intel Bluetooth adapter so the USB adapter is preferred.
+# Blacklists the btintel kernel module and writes a udev rule to unauthorize
+# the USB device itself as a belt-and-suspenders measure.
+# Usage: ansible-playbook bluetooth.yml
+- name: Disable onboard Intel Bluetooth
+  hosts: homelab
+  vars_files: [vars.yml]
+
+  tasks:
+    - name: Blacklist btintel module
+      ansible.builtin.copy:
+        dest: /etc/modprobe.d/blacklist-btintel.conf
+        content: "blacklist btintel\n"
+        mode: "0644"
+      notify: Update initramfs
+
+    - name: Write udev rule to disable onboard Intel Bluetooth
+      ansible.builtin.copy:
+        dest: /etc/udev/rules.d/81-bluetooth-disable-onboard.rules
+        content: |
+          # Disable onboard Intel Bluetooth — USB BT adapter is preferred
+          SUBSYSTEM=="usb", ATTRS{idVendor}=="8087", ATTR{authorized}="0"
+        mode: "0644"
+      notify:
+        - Reload udev rules
+        - Trigger udev
+
+  handlers:
+    - name: Update initramfs
+      ansible.builtin.command: update-initramfs -u
+      changed_when: true
+
+    - name: Reload udev rules
+      ansible.builtin.command: udevadm control --reload-rules
+      changed_when: true
+
+    - name: Trigger udev
+      ansible.builtin.command: udevadm trigger
+      changed_when: true

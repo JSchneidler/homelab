@@ -96,16 +96,6 @@
         state: mounted
 
     # -------------------------------------------------------------------------
-    # Bluetooth blacklist (prefer USB adapter over onboard)
-    # -------------------------------------------------------------------------
-    - name: Blacklist btintel module
-      ansible.builtin.copy:
-        dest: /etc/modprobe.d/blacklist-btintel.conf
-        content: "blacklist btintel\n"
-        mode: "0644"
-      notify: Update initramfs
-
-    # -------------------------------------------------------------------------
     # nct6687 kernel module (fan/temp sensors) — build, install, and load
     # -------------------------------------------------------------------------
     - name: Clone nct6687d driver source
@@ -125,6 +115,7 @@
       args:
         chdir: /opt/nct6687d
       when: nct6687_modinfo.rc != 0
+      register: nct6687_build
 
     - name: Load nct6687 module at boot
       ansible.builtin.copy:
@@ -136,6 +127,7 @@
       community.general.modprobe:
         name: nct6687
         state: present
+      when: nct6687_build is changed
 
     # -------------------------------------------------------------------------
     # Avahi (LAN hostname resolution)
@@ -384,10 +376,6 @@
 
     - name: Apply netplan
       ansible.builtin.command: netplan apply
-      changed_when: true
-
-    - name: Update initramfs
-      ansible.builtin.command: update-initramfs -u
       changed_when: true
 
     - name: Restart smbd

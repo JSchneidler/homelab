@@ -1,0 +1,27 @@
+---
+# Install the Guitar Hero Live DKMS kernel driver required for GHL USB guitars
+# in Clone Hero. desktop.yml must have run first (dkms and linux-headers are
+# installed there via build-essential/dkms in bootstrap.yml).
+# Usage: ansible-playbook clonehero.yml
+- name: Install Guitar Hero Live DKMS driver
+  hosts: homelab
+  vars_files: [vars.yml]
+
+  tasks:
+    - name: Clone hid-ghlive-dkms source
+      ansible.builtin.git:
+        repo: https://github.com/evilynux/hid-ghlive-dkms.git
+        dest: /opt/hid-ghlive-dkms
+        update: false
+
+    - name: Check if hid-ghlive module is already installed
+      ansible.builtin.command: modinfo hid-ghlive
+      register: hid_ghlive_modinfo
+      changed_when: false
+      failed_when: false
+
+    - name: Install hid-ghlive-dkms
+      ansible.builtin.command: ./install.sh
+      args:
+        chdir: /opt/hid-ghlive-dkms
+      when: hid_ghlive_modinfo.rc != 0
