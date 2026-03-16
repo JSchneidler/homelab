@@ -1,0 +1,127 @@
+---
+# Desktop/gaming setup for the homelab host.
+# Requires bootstrap.yml to have been run first (NVIDIA drivers installed there).
+# Safe to re-run (idempotent).
+# Usage: ansible-playbook desktop.yml
+- name: Desktop and gaming setup
+  hosts: homelab
+  vars_files: [vars.yml]
+
+  tasks:
+    # -------------------------------------------------------------------------
+    # NVIDIA KMS (kernel mode setting for better resolution on boot)
+    # -------------------------------------------------------------------------
+    - name: Enable NVIDIA KMS
+      ansible.builtin.copy:
+        dest: /etc/modprobe.d/nvidia-graphics-drivers-kms.conf
+        content: "options nvidia-drm modeset=1\n"
+        mode: "0644"
+      notify: Update initramfs
+
+    # -------------------------------------------------------------------------
+    # i386 architecture (required for Steam and 32-bit game libraries)
+    # -------------------------------------------------------------------------
+    - name: Check i386 architecture
+      ansible.builtin.command: dpkg --print-foreign-architectures
+      register: dpkg_foreign_archs
+      changed_when: false
+
+    - name: Enable i386 architecture
+      ansible.builtin.command: dpkg --add-architecture i386
+      when: "'i386' not in dpkg_foreign_archs.stdout"
+
+    - name: Update apt cache after adding i386
+      ansible.builtin.apt:
+        update_cache: true
+
+    # -------------------------------------------------------------------------
+    # i386 GPU libraries (32-bit Vulkan support for Steam/Proton)
+    # -------------------------------------------------------------------------
+    - name: Install i386 GPU libraries
+      ansible.builtin.apt:
+        name:
+          - "libnvidia-gl-{{ nvidia_driver_version }}:i386"
+          - "libvulkan1:i386"
+          - "mesa-vulkan-drivers:i386"
+        state: present
+
+    # -------------------------------------------------------------------------
+    # KDE Plasma desktop environment
+    # -------------------------------------------------------------------------
+    - name: Install KDE Plasma and SDDM
+      ansible.builtin.apt:
+        name:
+          - kde-plasma-desktop
+          - sddm
+        state: present
+
+    - name: Set default systemd target to graphical
+      ansible.builtin.file:
+        src: /lib/systemd/system/graphical.target
+        dest: /etc/systemd/system/default.target
+        state: link
+
+    # -------------------------------------------------------------------------
+    # Pipewire audio
+    # -------------------------------------------------------------------------
+    - name: Install Pipewire audio stack
+      ansible.builtin.apt:
+        name:
+          - pipewire
+          - pipewire-pulse
+          - wireplumber
+          - pipewire-alsa
+        state: present
+
+    - name: Enable Pipewire user services
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        enabled: true
+        scope: user
+      become: true
+      become_user: "{{ homelab_user }}"
+      loop:
+        - pipewire
+        - pipewire-pulse
+        - wireplumber
+
+    # -------------------------------------------------------------------------
+    # Gaming packages
+    # -------------------------------------------------------------------------
+    - name: Install gaming packages
+      ansible.builtin.apt:
+        name:
+          - nvidia-settings
+          - steam
+          - vulkan-tools
+          - mesa-vulkan-drivers
+          - libvulkan1
+          - gamemode
+          - mangohud
+        state: present
+
+    # -------------------------------------------------------------------------
+    # Google Chrome
+    # -------------------------------------------------------------------------
+    - name: Add Google Chrome GPG key
+      ansible.builtin.get_url:
+        url: https://dl.google.com/linux/linux_signing_key.pub
+        dest: /etc/apt/keyrings/google-chrome.asc
+        mode: "0644"
+
+    - name: Add Google Chrome apt repo
+      ansible.builtin.apt_repository:
+        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.asc] https://dl.google.com/linux/chrome/deb/ stable main"
+        filename: google-chrome
+        state: present
+
+    - name: Install Google Chrome
+      ansible.builtin.apt:
+        name: google-chrome-stable
+        state: present
+        update_cache: true
+
+  handlers:
+    - name: Update initramfs
+      ansible.builtin.command: update-initramfs -u
+      changed_when: true

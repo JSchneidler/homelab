@@ -16,6 +16,10 @@
           - avahi-daemon
           - samba
           - ntfs-3g
+          - build-essential
+          - dkms
+          - git
+          - linux-headers-generic
         state: present
         update_cache: true
 
@@ -37,6 +41,16 @@
       notify: Restart sshd
 
     # -------------------------------------------------------------------------
+    # Netplan configuration
+    # -------------------------------------------------------------------------
+    - name: Write netplan config
+      ansible.builtin.template:
+        src: netplan.yaml.j2
+        dest: /etc/netplan/50-cloud-init.yaml
+        mode: "0600"
+      notify: Apply netplan
+
+    # -------------------------------------------------------------------------
     # DNS stub listener (required for AdGuard to bind port 53)
     # -------------------------------------------------------------------------
     - name: Disable systemd-resolved DNS stub listener
@@ -45,6 +59,22 @@
         regexp: "^#?DNSStubListener"
         line: "DNSStubListener=no"
       notify: Restart systemd-resolved
+
+    # -------------------------------------------------------------------------
+    # resolv.conf fix (stub listener disable makes the symlink stale)
+    # -------------------------------------------------------------------------
+    - name: Remove /etc/resolv.conf symlink
+      ansible.builtin.file:
+        path: /etc/resolv.conf
+        state: absent
+
+    - name: Write static /etc/resolv.conf pointing to AdGuard on localhost
+      ansible.builtin.copy:
+        dest: /etc/resolv.conf
+        content: |
+          # Managed by Ansible — AdGuard Home binds port 53 on localhost
+          nameserver 127.0.0.1
+        mode: "0644"
 
     # -------------------------------------------------------------------------
     # External drive
@@ -76,13 +106,36 @@
       notify: Update initramfs
 
     # -------------------------------------------------------------------------
-    # nct6687 kernel module (fan/temp sensors)
+    # nct6687 kernel module (fan/temp sensors) — build, install, and load
     # -------------------------------------------------------------------------
+    - name: Clone nct6687d driver source
+      ansible.builtin.git:
+        repo: https://github.com/Fred78290/nct6687d.git
+        dest: /opt/nct6687d
+        update: false
+
+    - name: Check if nct6687 module is already installed
+      ansible.builtin.command: modinfo nct6687
+      register: nct6687_modinfo
+      changed_when: false
+      failed_when: false
+
+    - name: Build and install nct6687 module
+      ansible.builtin.command: make install
+      args:
+        chdir: /opt/nct6687d
+      when: nct6687_modinfo.rc != 0
+
     - name: Load nct6687 module at boot
       ansible.builtin.copy:
         dest: /etc/modules-load.d/nct6687.conf
         content: "nct6687\n"
         mode: "0644"
+
+    - name: Load nct6687 module now
+      community.general.modprobe:
+        name: nct6687
+        state: present
 
     # -------------------------------------------------------------------------
     # Avahi (LAN hostname resolution)
@@ -119,10 +172,10 @@
           Type=oneshot
           RemainAfterExit=yes
           ExecStart=/bin/bash -c '\
-            ip link add macvlan-host link {{ lan_interface }} type macvlan mode bridge && \
-            ip addr add {{ macvlan_host_ip }}/32 dev macvlan-host && \
+            ip link add macvlan-host link {{ lan_interface }} type macvlan mode bridge 2>/dev/null || true; \
+            ip addr add {{ macvlan_host_ip }}/32 dev macvlan-host 2>/dev/null || true; \
             ip link set macvlan-host up && \
-            ip route add {{ macvlan_subnet }} dev macvlan-host'
+            ip route add {{ macvlan_subnet }} dev macvlan-host 2>/dev/null || true'
 
           [Install]
           WantedBy=multi-user.target
@@ -163,13 +216,160 @@
         state: started
 
     # -------------------------------------------------------------------------
+    # NVIDIA drivers
+    # -------------------------------------------------------------------------
+    - name: Add graphics-drivers PPA
+      ansible.builtin.apt_repository:
+        repo: ppa:graphics-drivers/ppa
+        state: present
+
+    - name: Install NVIDIA driver
+      ansible.builtin.apt:
+        name:
+          - "nvidia-driver-{{ nvidia_driver_version }}"
+        state: present
+        update_cache: true
+
+    # -------------------------------------------------------------------------
     # Docker
     # -------------------------------------------------------------------------
+    - name: Add Docker GPG key
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Add Docker apt repo
+      ansible.builtin.apt_repository:
+        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable"
+        filename: docker
+        state: present
+
+    - name: Install Docker
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+        update_cache: true
+
+    - name: Add user to docker group
+      ansible.builtin.user:
+        name: "{{ homelab_user }}"
+        groups: docker
+        append: true
+
+    - name: Enable and start Docker
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Write Docker daemon.json
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        mode: "0644"
+        content: |
+          {
+            "log-driver": "local"
+          }
+      notify: Restart docker
+
+    - name: Add NVIDIA container toolkit GPG key
+      ansible.builtin.get_url:
+        url: https://nvidia.github.io/libnvidia-container/gpgkey
+        dest: /etc/apt/keyrings/nvidia-container-toolkit.asc
+        mode: "0644"
+
+    - name: Add NVIDIA container toolkit apt repo
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/nvidia-container-toolkit.asc] https://nvidia.github.io/libnvidia-container/stable/deb/$(dpkg --print-architecture) /"
+        filename: nvidia-container-toolkit
+        state: present
+
+    - name: Install nvidia-container-toolkit
+      ansible.builtin.apt:
+        name: nvidia-container-toolkit
+        state: present
+        update_cache: true
+
     - name: Create Docker external networks
       community.docker.docker_network:
         name: "{{ item }}"
         state: present
       loop: "{{ docker_networks }}"
+
+    # -------------------------------------------------------------------------
+    # Tailscale
+    # -------------------------------------------------------------------------
+    - name: Add Tailscale GPG key
+      ansible.builtin.get_url:
+        url: https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg
+        dest: /etc/apt/keyrings/tailscale.gpg
+        mode: "0644"
+
+    - name: Add Tailscale apt repo
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/tailscale.gpg] https://pkgs.tailscale.com/stable/ubuntu noble main"
+        filename: tailscale
+        state: present
+
+    - name: Install tailscale
+      ansible.builtin.apt:
+        name: tailscale
+        state: present
+        update_cache: true
+
+    - name: Enable and start tailscaled
+      ansible.builtin.systemd:
+        name: tailscaled
+        enabled: true
+        state: started
+
+    - name: Check Tailscale connection status
+      ansible.builtin.command: tailscale status
+      register: tailscale_status
+      changed_when: false
+      failed_when: false
+
+    - name: Connect Tailscale
+      ansible.builtin.command: >
+        tailscale up
+        --advertise-routes={{ lan_subnet }}
+        --hostname={{ tailscale_hostname }}
+      when: "'Logged out' in tailscale_status.stdout or tailscale_status.rc != 0"
+      changed_when: true
+
+    # -------------------------------------------------------------------------
+    # UFW rules (commented out — UFW is inactive because Docker/Traefik
+    # manage their own iptables rules directly and bypass UFW entirely.
+    # Rules are preserved here for reference if UFW is ever re-enabled.
+    #
+    # - name: Allow SSH
+    #   community.general.ufw:
+    #     rule: allow
+    #     port: "22"
+    #     proto: tcp
+    #
+    # - name: Allow Home Assistant
+    #   community.general.ufw:
+    #     rule: allow
+    #     port: "8123"
+    #     proto: tcp
+    #
+    # - name: Allow Tailscale
+    #   community.general.ufw:
+    #     rule: allow
+    #     port: "41641"
+    #     proto: udp
+    #
+    # - name: Enable UFW
+    #   community.general.ufw:
+    #     state: enabled
+    # -------------------------------------------------------------------------
 
   handlers:
     - name: Restart sshd
@@ -181,6 +381,10 @@
       ansible.builtin.systemd:
         name: systemd-resolved
         state: restarted
+
+    - name: Apply netplan
+      ansible.builtin.command: netplan apply
+      changed_when: true
 
     - name: Update initramfs
       ansible.builtin.command: update-initramfs -u
@@ -194,3 +398,8 @@
     - name: Reload systemd
       ansible.builtin.systemd:
         daemon_reload: true
+
+    - name: Restart docker
+      ansible.builtin.systemd:
+        name: docker
+        state: restarted

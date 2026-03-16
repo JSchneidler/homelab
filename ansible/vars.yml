@@ -7,6 +7,7 @@ tap_interface: enp3s0         # SharkTap / promiscuous capture interface
 macvlan_host_ip: 192.168.1.241
 macvlan_container_ip: 192.168.1.240
 macvlan_subnet: 192.168.1.240/28
+lan_subnet: 192.168.1.0/24
 
 # Storage
 seagate_uuid: D20AB93E0AB92101
@@ -25,3 +26,9 @@ samba_shares:
 docker_networks:
   - proxy
   - metrics
+
+# Tailscale
+tailscale_hostname: joracle
+
+# NVIDIA
+nvidia_driver_version: "580"
