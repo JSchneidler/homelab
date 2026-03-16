@@ -18,10 +18,11 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.nextcloud.rule=Host(`nextcloud.joracle`)"
+      - "traefik.http.routers.nextcloud.rule=Host(`nextcloud.jschneidler.com`)"
       - "traefik.http.routers.nextcloud.service=nextcloud-svc"
-      - "traefik.http.routers.nextcloud.tls=true"
       - "traefik.http.routers.nextcloud.entrypoints=websecure"
+      - "traefik.http.routers.nextcloud.tls=true"
+      - "traefik.http.routers.nextcloud.tls.certresolver=letsencrypt"
       - "traefik.http.services.nextcloud-svc.loadbalancer.server.url=http://172.17.0.1:11000"
 
 volumes:

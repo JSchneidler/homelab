@@ -10,23 +10,23 @@ services:
       - metrics
     ports:
       - 80:80
-      #- 443:443
-    #environment:
-      #- AWS_ACCESS_KEY_ID=your_key_id
-      #- AWS_SECRET_ACCESS_KEY=your_secret
-      #- AWS_HOSTED_ZONE_ID=your_zone_id
+      - 443:443
+    env_file:
+      - path: .env
+        required: true
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik.yml:/etc/traefik/traefik.yml:ro
-      # - ./certs:/certs
+      - ./certs:/certs
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.traefik.rule=Host(`traefik.jschneidler.com`)"
       - "traefik.http.routers.traefik.service=api@internal"
-      #- "traefik.http.routers.traefik.tls=true"
-      #- "traefik.http.routers.traefik.tls.certresolver=letsencrypt"
-      #- "traefik.http.routers.traefik.tls.domains[0].main=jschneidler.com"
-      #- "traefik.http.routers.traefik.tls.domains[0].sans=*.jschneidler.com"
+      - "traefik.http.routers.traefik.entrypoints=websecure"
+      - "traefik.http.routers.traefik.tls=true"
+      - "traefik.http.routers.traefik.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.traefik.tls.domains[0].main=jschneidler.com"
+      - "traefik.http.routers.traefik.tls.domains[0].sans=*.jschneidler.com"
 
 networks:
   proxy:

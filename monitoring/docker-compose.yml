@@ -13,7 +13,10 @@ services:
       - portainer_data:/data
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.portainer.rule=Host(`portainer.joracle`)"
+      - "traefik.http.routers.portainer.rule=Host(`portainer.jschneidler.com`)"
+      - "traefik.http.routers.portainer.entrypoints=websecure"
+      - "traefik.http.routers.portainer.tls=true"
+      - "traefik.http.routers.portainer.tls.certresolver=letsencrypt"
       - "traefik.http.services.portainer.loadbalancer.server.port=9000"
 
   uptime-kuma:
@@ -27,7 +30,10 @@ services:
       - uptime_kuma_data:/app/data
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.uptime-kuma.rule=Host(`kuma.joracle`)"
+      - "traefik.http.routers.uptime-kuma.rule=Host(`kuma.jschneidler.com`)"
+      - "traefik.http.routers.uptime-kuma.entrypoints=websecure"
+      - "traefik.http.routers.uptime-kuma.tls=true"
+      - "traefik.http.routers.uptime-kuma.tls.certresolver=letsencrypt"
       - "traefik.http.services.uptime-kuma.loadbalancer.server.port=3001"
 
   prometheus:
@@ -48,7 +54,10 @@ services:
       - "--web.enable-lifecycle"
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.prometheus.rule=Host(`prometheus.joracle`)"
+      - "traefik.http.routers.prometheus.rule=Host(`prometheus.jschneidler.com`)"
+      - "traefik.http.routers.prometheus.entrypoints=websecure"
+      - "traefik.http.routers.prometheus.tls=true"
+      - "traefik.http.routers.prometheus.tls.certresolver=letsencrypt"
       - "traefik.http.services.prometheus.loadbalancer.server.port=9090"
 
   node-exporter:
@@ -103,7 +112,10 @@ services:
       - grafana_data:/var/lib/grafana
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.grafana.rule=Host(`grafana.joracle`)"
+      - "traefik.http.routers.grafana.rule=Host(`grafana.jschneidler.com`)"
+      - "traefik.http.routers.grafana.entrypoints=websecure"
+      - "traefik.http.routers.grafana.tls=true"
+      - "traefik.http.routers.grafana.tls.certresolver=letsencrypt"
       - "traefik.http.services.grafana.loadbalancer.server.port=3000"
 
   loki:
@@ -120,8 +132,10 @@ services:
     command: -config.file=/etc/loki/local-config.yaml
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.loki.rule=Host(`loki.joracle`)"
+      - "traefik.http.routers.loki.rule=Host(`loki.jschneidler.com`)"
+      - "traefik.http.routers.loki.entrypoints=websecure"
       - "traefik.http.routers.loki.tls=true"
+      - "traefik.http.routers.loki.tls.certresolver=letsencrypt"
       - "traefik.http.services.loki.loadbalancer.server.port=3100"
 
 volumes:

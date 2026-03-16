@@ -16,6 +16,7 @@ x-n8n: &service-n8n
     - N8N_PERSONALIZATION_ENABLED=false
     - N8N_ENCRYPTION_KEY
     - N8N_USER_MANAGEMENT_JWT_SECRET
+    - N8N_DEFAULT_BINARY_DATA_MODE
     - OLLAMA_HOST=${OLLAMA_HOST:-ollama:11434}
   env_file:
     - path: .env
@@ -106,7 +107,10 @@ services:
         condition: service_completed_successfully
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.n8n.rule=Host(`n8n.joracle`)"
+      - "traefik.http.routers.n8n.rule=Host(`n8n.jschneidler.com`)"
+      - "traefik.http.routers.n8n.entrypoints=websecure"
+      - "traefik.http.routers.n8n.tls=true"
+      - "traefik.http.routers.n8n.tls.certresolver=letsencrypt"
       - "traefik.http.services.n8n.loadbalancer.server.port=5678"
 
   qdrant:
@@ -155,7 +159,10 @@ services:
       - ollama-gpu
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.open-webui.rule=Host(`ai.joracle`)"
+      - "traefik.http.routers.open-webui.rule=Host(`ai.jschneidler.com`)"
+      - "traefik.http.routers.open-webui.entrypoints=websecure"
+      - "traefik.http.routers.open-webui.tls=true"
+      - "traefik.http.routers.open-webui.tls.certresolver=letsencrypt"
       - "traefik.http.services.open-webui.loadbalancer.server.port=8080"
 
 volumes:
