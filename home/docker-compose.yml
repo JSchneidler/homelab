@@ -3,23 +3,28 @@ services:
     image: ghcr.io/home-assistant/home-assistant:stable
     container_name: home-assistant
     restart: unless-stopped
-    network_mode: host
-    # networks:
-    #   - proxy
+    networks:
+      backend:
+      proxy:
+      macvlan_net:
+        ipv4_address: 192.168.1.242
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - home_assistant_data:/config
-      # - /run/dbus:/run/dbus:ro
-    privileged: true
-    # labels:
-    #   - "traefik.enable=true"
-    #   - "traefik.http.routers.home-assistant.rule=Host(`home.joracle`)"
-    #   - "traefik.http.services.home-assistant.loadbalancer.server.port=8123"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.home-assistant.rule=Host(`home.jschneidler.com`)"
+      - "traefik.http.routers.home-assistant.entrypoints=websecure"
+      - "traefik.http.routers.home-assistant.tls=true"
+      - "traefik.http.routers.home-assistant.tls.certresolver=letsencrypt"
+      - "traefik.http.services.home-assistant.loadbalancer.server.port=8123"
 
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: mosquitto
     restart: unless-stopped
+    networks:
+      - backend
     ports:
       - 1883:1883
     volumes:
@@ -30,6 +35,9 @@ services:
     image: koenkk/zigbee2mqtt:latest
     container_name: zigbee2mqtt
     restart: unless-stopped
+    networks:
+      - backend
+      - proxy
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - zigbee2mqtt_data:/app/data
@@ -40,6 +48,13 @@ services:
       - /dev/ttyUSB0:/dev/ttyUSB0
     depends_on:
       - mosquitto
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.zigbee2mqtt.rule=Host(`z2m.jschneidler.com`)"
+      - "traefik.http.routers.zigbee2mqtt.entrypoints=websecure"
+      - "traefik.http.routers.zigbee2mqtt.tls=true"
+      - "traefik.http.routers.zigbee2mqtt.tls.certresolver=letsencrypt"
+      - "traefik.http.services.zigbee2mqtt.loadbalancer.server.port=8888"
 
   bifrost:
     image: ghcr.io/chrivers/bifrost:latest
@@ -47,7 +62,7 @@ services:
     restart: unless-stopped
     networks:
       macvlan_net:
-        ipv4_address: 192.168.1.240
+        ipv4_address: 192.168.1.241
     volumes:
       - bifrost_certs:/app/certs
       - ./bifrost-config.yaml:/app/config.yaml
@@ -59,6 +74,9 @@ volumes:
   bifrost_certs:
 
 networks:
+  backend:
+  proxy:
+    external: true
   macvlan_net:
     driver: macvlan
     driver_opts:

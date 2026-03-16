@@ -157,7 +157,7 @@
         mode: "0644"
         content: |
           [Unit]
-          Description=macvlan host bridge for Docker (Bifrost)
+          Description=macvlan host bridge for Docker (Bifrost, Home Assistant)
           After=network.target
 
           [Service]
@@ -278,7 +278,7 @@
 
     - name: Add NVIDIA container toolkit apt repo
       ansible.builtin.apt_repository:
-        repo: "deb [signed-by=/etc/apt/keyrings/nvidia-container-toolkit.asc] https://nvidia.github.io/libnvidia-container/stable/deb/$(dpkg --print-architecture) /"
+        repo: "deb [signed-by=/etc/apt/keyrings/nvidia-container-toolkit.asc] https://nvidia.github.io/libnvidia-container/stable/deb/amd64 /"
         filename: nvidia-container-toolkit
         state: present
 
