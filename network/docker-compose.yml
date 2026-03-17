@@ -35,7 +35,7 @@ services:
       - path: .env
         required: true
     
-  unifi-poller:
+  unpoller:
     image: ghcr.io/unpoller/unpoller:latest
     container_name: unpoller
     restart: unless-stopped
@@ -46,6 +46,7 @@ services:
       - UP_UNIFI_DEFAULT_USER=${UNIFI_USER}
       - UP_UNIFI_DEFAULT_PASS=${UNIFI_PASS}
       - UP_UNIFI_DEFAULT_SAVE_DPI=true
+      - UP_UNIFI_CONTROLLER_0_SAVE_DPI=true
       - UP_UNIFI_DEFAULT_VERIFY_SSL=false
       - UP_PROMETHEUS_DISABLE=false
       - UP_INFLUXDB_DISABLE=true

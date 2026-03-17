@@ -35,35 +35,8 @@ services:
       - "traefik.http.routers.jellyfin.tls.certresolver=letsencrypt"
       - "traefik.http.services.jellyfin.loadbalancer.server.port=8096"
 
-  qbittorrent:
-    image: lscr.io/linuxserver/qbittorrent:latest
-    container_name: qbittorrent
-    restart: unless-stopped
-    networks:
-      - proxy
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - WEBUI_PORT=8000
-    ports:
-      - 6881:6881
-      - 6881:6881/udp
-    volumes:
-      - /etc/localtime:/etc/localtime:ro
-      - qbittorrent_config:/config
-      - /home/jordan/Downloads:/downloads
-      - /mnt/seagate-8tb:/seagate
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.qbittorrent.rule=Host(`qbittorrent.jschneidler.com`)"
-      - "traefik.http.routers.qbittorrent.entrypoints=websecure"
-      - "traefik.http.routers.qbittorrent.tls=true"
-      - "traefik.http.routers.qbittorrent.tls.certresolver=letsencrypt"
-      - "traefik.http.services.qbittorrent.loadbalancer.server.port=8000"
-
 volumes:
   jellyfin_data:
-  qbittorrent_config:
 
 networks:
   proxy:

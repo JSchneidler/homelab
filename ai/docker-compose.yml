@@ -17,7 +17,7 @@ x-n8n: &service-n8n
     - N8N_ENCRYPTION_KEY
     - N8N_USER_MANAGEMENT_JWT_SECRET
     - N8N_DEFAULT_BINARY_DATA_MODE
-    - OLLAMA_HOST=${OLLAMA_HOST:-ollama:11434}
+    - OLLAMA_HOST=ollama:11434
   env_file:
     - path: .env
       required: true
@@ -28,10 +28,18 @@ x-ollama: &service-ollama
   restart: unless-stopped
   networks:
     - backend
+    - proxy
   ports:
     - 11434:11434
   volumes:
     - ollama_storage:/root/.ollama
+  labels:
+    - "traefik.enable=true"
+    - "traefik.http.routers.ollama.rule=Host(`ollama.jschneidler.com`)"
+    - "traefik.http.routers.ollama.entrypoints=websecure"
+    - "traefik.http.routers.ollama.tls=true"
+    - "traefik.http.routers.ollama.tls.certresolver=letsencrypt"
+    - "traefik.http.services.ollama.loadbalancer.server.port=11434"
 
 x-init-ollama: &init-ollama
   image: ollama/ollama:latest
@@ -84,7 +92,7 @@ services:
         echo "Workflows exist, skipping import"
       fi
     volumes:
-      - ./n8n/joracle-data:/joracle-data
+      - n8n_joracle_data:/joracle-data
     depends_on:
       postgres:
         condition: service_healthy
@@ -119,9 +127,17 @@ services:
     container_name: qdrant
     restart: unless-stopped
     networks:
+      - proxy
       - backend
     volumes:
       - qdrant_storage:/qdrant/storage
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.qdrant.rule=Host(`qdrant.jschneidler.com`)"
+      - "traefik.http.routers.qdrant.entrypoints=websecure"
+      - "traefik.http.routers.qdrant.tls=true"
+      - "traefik.http.routers.qdrant.tls.certresolver=letsencrypt"
+      - "traefik.http.services.qdrant.loadbalancer.server.port=6333"
 
   ollama-gpu:
     <<: *service-ollama
