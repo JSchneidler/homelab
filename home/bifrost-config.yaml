@@ -21,6 +21,9 @@ rooms:
   "Dining Room Lights":
     name: "Dining Room Lights"
     icon: dining
+  "Bathroom Lights":
+    name: "Bathroom Lights"
+    icon: toilet
   
   # These are individual devices, not Z2M groups
   "Living Room Floor Lamp":

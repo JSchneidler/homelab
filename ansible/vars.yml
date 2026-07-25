@@ -3,7 +3,7 @@ homelab_user: jordan
 
 # Networking
 lan_interface: enp5s0
-tap_interface: enp3s0         # SharkTap / promiscuous capture interface
+tap_interface: enp3s0 # SharkTap / promiscuous capture interface
 macvlan_host_ip: 192.168.1.240
 macvlan_subnet: 192.168.1.240/28
 lan_subnet: 192.168.1.0/24
@@ -14,8 +14,8 @@ seagate_mount: /mnt/seagate-8tb
 
 # Samba shares
 samba_shares:
-  - name: Media
-    path: /mnt/seagate-8tb/Media
+  - name: Seagate
+    path: /mnt/seagate-8tb
     read_only: yes
   - name: homelab
     path: /home/jordan/homelab

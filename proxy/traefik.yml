@@ -1,3 +1,6 @@
+global:
+  sendAnonymousUsage: false
+
 api:
   dashboard: true
   insecure: true
@@ -21,7 +24,7 @@ certificatesResolvers:
       email: jordan.schneidler@gmail.com
       storage: /certs/acme.json
       dnsChallenge:
-        provider: route53
+        provider: cloudflare
         resolvers:
           - "8.8.8.8:53"
           - "1.1.1.1:53"

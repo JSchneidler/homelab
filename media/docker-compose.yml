@@ -19,7 +19,8 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro # TODO: Needed?
       - jellyfin_data:/jellyfin-data
-      - /mnt/seagate-8tb/Media:/media:ro
+      - /mnt/seagate-8tb/media/movies:/media/Movies:ro
+      - /mnt/seagate-8tb/media/shows:/media/Shows:ro
     deploy:
       resources:
         reservations:

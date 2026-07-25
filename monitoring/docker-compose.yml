@@ -138,12 +138,61 @@ services:
       - "traefik.http.routers.loki.tls.certresolver=letsencrypt"
       - "traefik.http.services.loki.loadbalancer.server.port=3100"
 
+  alloy:
+    image: grafana/alloy:latest
+    container_name: alloy
+    restart: unless-stopped
+    networks:
+      - proxy
+      - backend
+    ports:
+      - "514:1514/udp" # syslog from router; Traefik can't proxy raw UDP
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - alloy_data:/var/lib/alloy/data
+      - zeek_logs:/zeek/logs:ro
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/var/lib/alloy/data
+      - --server.http.listen-addr=0.0.0.0:12345
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.alloy.rule=Host(`alloy.jschneidler.com`)"
+      - "traefik.http.routers.alloy.entrypoints=websecure"
+      - "traefik.http.routers.alloy.tls=true"
+      - "traefik.http.routers.alloy.tls.certresolver=letsencrypt"
+      - "traefik.http.services.alloy.loadbalancer.server.port=12345"
+
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      - ./homepage_config:/app/config # Make sure your local config directory exists
+      # - /var/run/docker.sock:/var/run/docker.sock:ro # (optional) For docker integrations
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: dash.jschneidler.com # required, may need port. See gethomepage.dev/installation/#homepage_allowed_hosts
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.homepage.rule=Host(`dash.jschneidler.com`)"
+      - "traefik.http.routers.homepage.entrypoints=websecure"
+      - "traefik.http.routers.homepage.tls=true"
+      - "traefik.http.routers.homepage.tls.certresolver=letsencrypt"
+      - "traefik.http.services.homepage.loadbalancer.server.port=3000"
+
 volumes:
   portainer_data:
   uptime_kuma_data:
   prometheus_data:
   grafana_data:
   loki_data:
+  alloy_data:
+  zeek_logs:
+    external: true
+    name: security_zeek_logs # volume owned by the security stack
 
 networks:
   backend:

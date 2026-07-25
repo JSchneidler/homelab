@@ -1,0 +1,67 @@
+// ── Router syslog ────────────────────────────────
+loki.source.syslog "router" {
+  listener {
+    address                = "0.0.0.0:1514"
+    protocol               = "udp"
+    syslog_format = "rfc3164" // BSD-style syslog, what Ubiquiti sends
+    // Use arrival time, not the in-message timestamp: RFC3164 timestamps have
+    // no year or timezone, so parsing them skews entries by the UTC offset
+    // and Loki hides them until flush
+    use_incoming_timestamp = false
+    labels                 = { job = "router-syslog" }
+  }
+  relabel_rules = loki.relabel.syslog.rules
+  forward_to    = [loki.write.default.receiver]
+}
+
+// Promote useful syslog fields to Loki labels
+loki.relabel "syslog" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__syslog_message_hostname"]
+    target_label  = "host"
+  }
+
+  rule {
+    source_labels = ["__syslog_message_app_name"]
+    target_label  = "app"
+  }
+
+  rule {
+    source_labels = ["__syslog_message_severity"]
+    target_label  = "severity"
+  }
+}
+
+// ── Zeek logs (ported from security/promtail.yml) ─
+local.file_match "zeek" {
+  path_targets = [{
+    __path__ = "/zeek/logs/*.log",
+    job      = "zeek",
+  }]
+}
+
+loki.source.file "zeek" {
+  targets    = local.file_match.zeek.targets
+  forward_to = [loki.process.zeek.receiver]
+}
+
+loki.process "zeek" {
+  stage.json {
+    expressions = { ts = "ts", uid = "uid", proto = "proto" }
+  }
+
+  stage.labels {
+    values = { proto = "" }
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+// ── Output ───────────────────────────────────────
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
