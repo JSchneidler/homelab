@@ -1,0 +1,8 @@
+---
+# https://gethomepage.dev/configs/docker/
+#
+# The socket is mounted read-only by the homepage service in ../docker-compose.yml.
+# Services reference this instance via `server: local` + `container: <name>`.
+
+local:
+  socket: /var/run/docker.sock

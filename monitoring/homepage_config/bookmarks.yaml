@@ -1,0 +1,44 @@
+---
+# https://gethomepage.dev/configs/bookmarks
+
+- Network:
+    - UniFi:
+        - abbr: UI
+          icon: ubiquiti.png
+          href: https://unifi.ui.com/
+    - Cloudflare:
+        - abbr: CF
+          icon: cloudflare.png
+          href: https://dash.cloudflare.com/
+    - Tailscale:
+        - abbr: TS
+          icon: tailscale.png
+          href: https://login.tailscale.com/admin/machines
+
+- Homelab:
+    - Repo:
+        - abbr: GH
+          icon: github.png
+          href: https://github.com/
+    - Homepage Docs:
+        - abbr: HP
+          icon: homepage.png
+          href: https://gethomepage.dev/
+    - Dashboard Icons:
+        - abbr: IC
+          icon: mdi-image-multiple
+          href: https://dashboardicons.com/
+
+- Reference:
+    - Docker Hub:
+        - abbr: DH
+          icon: docker.png
+          href: https://hub.docker.com/
+    - Zeek Docs:
+        - abbr: ZK
+          icon: mdi-shield-search
+          href: https://docs.zeek.org/
+    - Home Assistant Docs:
+        - abbr: HA
+          icon: home-assistant.png
+          href: https://www.home-assistant.io/docs/

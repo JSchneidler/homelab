@@ -43,7 +43,7 @@ services:
       - zigbee2mqtt_data:/app/data
       - /run/udev:/run/udev:ro
     ports:
-      - 8888:8888
+      - 8889:8888  # host 8888 is taken by Satisfactory; Bifrost uses this via 192.168.1.240
     devices:
       - /dev/ttyUSB0:/dev/ttyUSB0
     depends_on:

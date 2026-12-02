@@ -1,0 +1,49 @@
+---
+# https://gethomepage.dev/configs/settings/
+
+title: joracle
+description: Homelab dashboard
+
+theme: dark
+color: slate
+headerStyle: boxed
+statusStyle: dot
+target: _blank
+
+# Group order and column counts. Keys here must match the top-level group names
+# in services.yaml -- anything not listed gets appended in file order.
+layout:
+  Infrastructure:
+    style: row
+    columns: 4
+    icon: mdi-server-network
+  Monitoring:
+    style: row
+    columns: 4
+    icon: mdi-chart-line
+  AI:
+    style: row
+    columns: 4
+    icon: mdi-brain
+  Media:
+    style: row
+    columns: 2
+    icon: mdi-play-circle
+  Home:
+    style: row
+    columns: 4
+    icon: mdi-home-automation
+  Files:
+    style: row
+    columns: 2
+    icon: mdi-folder-network
+  Internal:
+    style: row
+    columns: 5
+    icon: mdi-cog
+    initiallyCollapsed: true
+
+quicklaunch:
+  searchDescriptions: true
+  hideInternetSearch: false
+  showSearchSuggestions: true

@@ -2,7 +2,7 @@ name: monitoring
 
 services:
   portainer:
-    image: portainer/portainer-ce:lts
+    image: portainer/portainer-ee:lts
     container_name: portainer
     restart: unless-stopped
     networks:
@@ -172,7 +172,10 @@ services:
       - proxy
     volumes:
       - ./homepage_config:/app/config # Make sure your local config directory exists
-      # - /var/run/docker.sock:/var/run/docker.sock:ro # (optional) For docker integrations
+      - /var/run/docker.sock:/var/run/docker.sock:ro # per-service container status + stats (docker.yaml)
+      - /mnt/seagate-8tb:/mnt/seagate-8tb:ro # so the resources widget can report the 8TB drive
+    env_file:
+      - .env # HOMEPAGE_VAR_* widget credentials, see .env.example
     environment:
       HOMEPAGE_ALLOWED_HOSTS: dash.jschneidler.com # required, may need port. See gethomepage.dev/installation/#homepage_allowed_hosts
     labels:

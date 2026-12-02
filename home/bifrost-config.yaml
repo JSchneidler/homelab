@@ -12,7 +12,7 @@ bridge:
 
 z2m:
   server:
-    url: ws://192.168.1.240:8888
+    url: ws://192.168.1.240:8889
 
 rooms:
   "Bedroom Lights":

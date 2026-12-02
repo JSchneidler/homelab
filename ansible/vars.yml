@@ -14,11 +14,11 @@ seagate_mount: /mnt/seagate-8tb
 
 # Samba shares
 samba_shares:
-  - name: Seagate
-    path: /mnt/seagate-8tb
+  - name: media
+    path: /mnt/seagate-8tb/media
     read_only: yes
-  - name: homelab
-    path: /home/jordan/homelab
+  - name: backups
+    path: /mnt/seagate-8tb/backups
     read_only: no
 
 # Docker networks that must exist before stacks start

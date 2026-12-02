@@ -1,0 +1,29 @@
+---
+# https://gethomepage.dev/configs/info-widgets/
+
+- resources:
+    label: joracle
+    cpu: true
+    memory: true
+    disk:
+      - /
+      - /mnt/seagate-8tb
+
+- openmeteo:
+    # Keyless -- no provider API key needed. Set lat/long in ../.env
+    label: Weather
+    latitude: "{{HOMEPAGE_VAR_WEATHER_LATITUDE}}"
+    longitude: "{{HOMEPAGE_VAR_WEATHER_LONGITUDE}}"
+    units: imperial
+    cache: 5
+
+- datetime:
+    text_size: xl
+    format:
+      dateStyle: long
+      timeStyle: short
+      hourCycle: h23
+
+- search:
+    provider: duckduckgo
+    target: _blank

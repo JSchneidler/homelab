@@ -1,0 +1,265 @@
+---
+# https://gethomepage.dev/configs/services/
+#
+# Conventions used here:
+#   href    -> public URL (AdGuard rewrites *.jschneidler.com to joracle's LAN IP)
+#   server/container -> status dot + CPU/mem, via the docker socket (see docker.yaml)
+#   widget url -> internal container name where possible; homepage is on the `proxy`
+#                 network, so anything else on `proxy` resolves by container name and
+#                 skips the DNS -> Traefik -> TLS round trip.
+#   {{HOMEPAGE_VAR_*}} -> filled from ../.env (see ../.env.example)
+
+- Infrastructure:
+    - Traefik:
+        icon: traefik.png
+        href: https://traefik.jschneidler.com
+        description: Reverse proxy and TLS termination
+        server: local
+        container: traefik
+        widget:
+          type: traefik
+          url: https://traefik.jschneidler.com/
+
+    - Portainer:
+        icon: portainer.png
+        href: https://portainer.jschneidler.com
+        description: Container management
+        server: local
+        container: portainer
+        widget:
+          type: portainer
+          url: https://portainer.jschneidler.com
+          env: "{{HOMEPAGE_VAR_PORTAINER_ENV}}"
+          key: "{{HOMEPAGE_VAR_PORTAINER_KEY}}"
+
+    - Uptime Kuma:
+        icon: uptime-kuma.png
+        href: https://kuma.jschneidler.com
+        description: Service uptime monitoring
+        server: local
+        container: uptime-kuma
+        widget:
+          type: uptimekuma
+          url: https://kuma.jschneidler.com/
+          slug: "{{HOMEPAGE_VAR_UPTIMEKUMA_SLUG}}"
+
+    - AdGuard Home:
+        icon: adguard-home.png
+        href: https://adguard.jschneidler.com
+        description: LAN DNS and ad blocking
+        server: local
+        container: adguardhome
+        widget:
+          type: adguard
+          url: https://adguard.jschneidler.com
+          username: "{{HOMEPAGE_VAR_ADGUARD_USERNAME}}"
+          password: "{{HOMEPAGE_VAR_ADGUARD_PASSWORD}}"
+
+- Monitoring:
+    - Grafana:
+        icon: grafana.png
+        href: https://grafana.jschneidler.com
+        description: Dashboards and visualization
+        server: local
+        container: grafana
+        widget:
+          type: grafana
+          url: https://grafana.jschneidler.com
+          username: "{{HOMEPAGE_VAR_GRAFANA_USERNAME}}"
+          password: "{{HOMEPAGE_VAR_GRAFANA_PASSWORD}}"
+
+    - Prometheus:
+        icon: prometheus.png
+        href: https://prometheus.jschneidler.com
+        description: Metrics collection
+        server: local
+        container: prometheus
+        widget:
+          type: prometheus
+          url: https://prometheus.jschneidler.com
+
+    - Loki:
+        icon: grafana-loki.png
+        href: https://loki.jschneidler.com
+        description: Log aggregation
+        server: local
+        container: loki
+        siteMonitor: http://loki:3100/ready
+
+    - Alloy:
+        icon: grafana-alloy.png
+        href: https://alloy.jschneidler.com
+        description: Router syslog and Zeek logs to Loki
+        server: local
+        container: alloy
+        siteMonitor: http://alloy:12345/-/ready
+
+    - Zeek:
+        icon: mdi-shield-search
+        description: Passive IDS on the enp3s0 tap -- query logs in Grafana/Loki
+        href: https://grafana.jschneidler.com
+        server: local
+        container: zeek
+
+- AI:
+    - Open WebUI:
+        icon: open-webui.png
+        href: https://ai.jschneidler.com
+        description: Chat frontend for Ollama
+        server: local
+        container: open-webui
+        siteMonitor: http://open-webui:8080/health
+
+    - Ollama:
+        icon: ollama.png
+        href: https://ollama.jschneidler.com
+        description: Local LLM inference (GPU)
+        server: local
+        container: ollama
+        widget:
+          type: customapi
+          url: http://ollama:11434/api/tags
+          refreshInterval: 30000
+          display: dynamic-list
+          mappings:
+            items: models
+            name: name
+            label: size
+            format: bytes
+            limit: 5
+
+    - Qdrant:
+        icon: qdrant.png
+        href: https://qdrant.jschneidler.com
+        description: Vector database
+        server: local
+        container: qdrant
+        widget:
+          type: customapi
+          url: http://qdrant:6333/
+          refreshInterval: 60000
+          mappings:
+            - field: version
+              label: Version
+              format: text
+
+    - n8n:
+        icon: n8n.png
+        href: https://n8n.jschneidler.com
+        description: Workflow automation
+        server: local
+        container: n8n
+        siteMonitor: http://n8n:5678/healthz
+
+- Media:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: https://jellyfin.jschneidler.com
+        description: Media streaming (NVIDIA transcode)
+        server: local
+        container: jellyfin
+        widget:
+          type: jellyfin
+          url: https://jellyfin.jschneidler.com
+          key: "{{HOMEPAGE_VAR_JELLYFIN_KEY}}"
+          enableBlocks: true
+          enableNowPlaying: true
+          enableUser: true
+
+    - qBittorrent:
+        icon: qbittorrent.png
+        href: https://qbittorrent.jschneidler.com
+        description: Torrent client
+        server: local
+        container: qbittorrent
+        widget:
+          # Public URL rather than a container name: the `vpn` profile routes this
+          # through gluetun's network namespace, the `direct` profile does not.
+          type: qbittorrent
+          url: https://qbittorrent.jschneidler.com
+          username: "{{HOMEPAGE_VAR_QBITTORRENT_USERNAME}}"
+          password: "{{HOMEPAGE_VAR_QBITTORRENT_PASSWORD}}"
+
+- Home:
+    - Home Assistant:
+        icon: home-assistant.png
+        href: https://home.jschneidler.com
+        description: Home automation (192.168.1.242)
+        server: local
+        container: home-assistant
+        widget:
+          type: homeassistant
+          url: https://home.jschneidler.com
+          key: "{{HOMEPAGE_VAR_HASS_TOKEN}}"
+
+    - Zigbee2MQTT:
+        icon: zigbee2mqtt.png
+        href: https://z2m.jschneidler.com
+        description: Zigbee to MQTT bridge
+        server: local
+        container: zigbee2mqtt
+        siteMonitor: http://zigbee2mqtt:8888
+
+    - Bifrost:
+        icon: philips-hue.png
+        href: http://192.168.1.241
+        description: Hue bridge emulator (macvlan, no Traefik route)
+        server: local
+        container: bifrost
+
+    - Mosquitto:
+        icon: mosquitto.png
+        description: MQTT broker on :1883 -- no web UI
+        server: local
+        container: mosquitto
+
+- Files:
+    - Nextcloud:
+        icon: nextcloud.png
+        href: https://nextcloud.jschneidler.com
+        description: File sync and sharing
+        server: local
+        container: nextcloud-aio-mastercontainer
+        widget:
+          type: nextcloud
+          url: https://nextcloud.jschneidler.com
+          username: "{{HOMEPAGE_VAR_NEXTCLOUD_USERNAME}}"
+          password: "{{HOMEPAGE_VAR_NEXTCLOUD_PASSWORD}}"
+
+    - Nextcloud AIO:
+        icon: nextcloud.png
+        href: https://joracle:8080
+        description: AIO master container admin -- backups and container updates
+
+# Containers with no web UI. Collapsed by default (see settings.yaml layout);
+# these exist so a crash-looping backend service is still visible at a glance.
+- Internal:
+    - Postgres:
+        icon: postgres.png
+        description: n8n database
+        server: local
+        container: postgres
+
+    - node-exporter:
+        icon: prometheus.png
+        description: Host metrics for Prometheus
+        server: local
+        container: node-exporter
+
+    - cAdvisor:
+        icon: mdi-docker
+        description: Container metrics for Prometheus
+        server: local
+        container: cadvisor
+
+    - AdGuard Exporter:
+        icon: adguard-home.png
+        description: AdGuard metrics for Prometheus
+        server: local
+        container: adguard-exporter
+
+    - UnPoller:
+        icon: ubiquiti.png
+        description: UniFi metrics for Prometheus
+        server: local
+        container: unpoller
