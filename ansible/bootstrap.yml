@@ -180,7 +180,7 @@
         state: started
 
     # -------------------------------------------------------------------------
-    # Promiscuous mode for SharkTap interface
+    # Promiscuous mode for LANProbe interface
     # -------------------------------------------------------------------------
     - name: Install promisc systemd service
       ansible.builtin.copy:
@@ -188,7 +188,7 @@
         mode: "0644"
         content: |
           [Unit]
-          Description=Set {{ tap_interface }} promiscuous mode (SharkTap)
+          Description=Set {{ tap_interface }} promiscuous mode (LANProbe)
           After=network.target
 
           [Service]

@@ -29,8 +29,6 @@ x-ollama: &service-ollama
   networks:
     - backend
     - proxy
-  ports:
-    - 11434:11434
   volumes:
     - ollama_storage:/root/.ollama
   labels:
@@ -102,8 +100,6 @@ services:
     hostname: n8n
     container_name: n8n
     restart: unless-stopped
-    ports:
-      - 5678:5678
     volumes:
       - n8n_storage:/home/node/.n8n
       - n8n_joracle_data:/joracle-data

@@ -9,6 +9,7 @@ services:
       - "27015:27015/udp"
     volumes:
       - ./arkserver:/data
+
   satisfactory:
     image: gameservermanagers/gameserver:sf
     container_name: satisfactory
@@ -20,6 +21,7 @@ services:
       - "27015:27015/udp"
     volumes:
       - ./satisfactory:/data
+
   arma:
     image: gameservermanagers/gameserver:armar
     container_name: arma
